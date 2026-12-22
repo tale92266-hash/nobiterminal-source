@@ -27,17 +27,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * v23: "Auto repo setup on app open" — all ten Nobi repos, visible apt update.
+ * v23: "Auto repo setup on app open" — all nineteen Nobi repos, visible apt update.
  *
  * On app open, after bootstrap is complete, makes sure the NobiTerminal
  * apt repositories are configured, without ever blocking the UI thread
  * and without depending on the manual one-paste setup block:
  *
- * - $PREFIX/etc/apt/sources.list.d/nobi1.list .. nobi10.list must contain
+ * - $PREFIX/etc/apt/sources.list.d/nobi1.list .. nobi19.list must contain
  *   exactly the NobiTerminal repo lines below. Only a file that is missing
- *   or whose content differs is (re)written. Repo-9 and repo-10 do not
- *   exist yet; their lists are still written now, so the day those repos
- *   are created `apt update` picks them up with no app update.
+ *   or whose content differs is (re)written. All nineteen repos exist; v31.5 extends the v23 ten-repo setup to 1-19.
  * - Lines in $PREFIX/etc/apt/sources.list that serve the official
  *   Termux repositories (whose debs carry com.termux paths and can
  *   never install under NobiTerminal) are commented out with '#'.
@@ -50,7 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   them back.
  *
  * State is derived from the files themselves on every open, plus one
- * boolean preference (apt update done): if all ten nobi files are already
+ * boolean preference (apt update done): if all nineteen nobi files are already
  * correct, no official Termux line is left uncommented anywhere, and a
  * previous apt update already succeeded, nothing is written and no
  * `apt update` runs, so a normal app open costs only a few small reads.
@@ -61,7 +59,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * exactly like the user running the command themselves. The script
  * retries a failed update 3 times on its own (5s, 15s, 30s gaps) and
  * reports the outcome back through marker files in $PREFIX/tmp. A
- * repo-9/10 404 is NOT a failure: the update counts as done as soon as
+ * a single repo 404 is NOT a failure: the update counts as done as soon as
  * any Nobi repo index is fetched or confirmed current (a Hit:/Get: line
  * for tale92266-hash.github.io in the apt output). If all three retries
  * fail, a Retry / Later dialog is shown; Retry re-runs the whole setup,
@@ -89,7 +87,16 @@ public final class NobiRepoSetup {
         "nobi7.list",
         "nobi8.list",
         "nobi9.list",
-        "nobi10.list"
+        "nobi10.list",
+        "nobi11.list",
+        "nobi12.list",
+        "nobi13.list",
+        "nobi14.list",
+        "nobi15.list",
+        "nobi16.list",
+        "nobi17.list",
+        "nobi18.list",
+        "nobi19.list"
     };
 
     private static final String[] NOBI_FILE_LINES = {
@@ -102,7 +109,16 @@ public final class NobiRepoSetup {
         "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-7 ./",
         "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-8 ./",
         "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-9 ./",
-        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-10 ./"
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-10 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-11 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-12 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-13 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-14 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-15 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-16 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-17 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-18 ./",
+        "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-19 ./"
     };
 
     /** Host/path fragments that identify an official Termux apt source. */
@@ -116,7 +132,7 @@ public final class NobiRepoSetup {
 
     /** Private preferences: only the apt-update-done flag lives here. */
     private static final String PREFS_NAME = "NobiRepoSetup";
-    private static final String PREF_APT_UPDATE_DONE = "apt_update_done";
+    private static final String PREF_APT_UPDATE_DONE = "apt_update_done_19repos";
 
     /** Setup script + outcome markers, all under $PREFIX/tmp. */
     private static final String SETUP_SCRIPT_NAME = "nobi-repo-setup.sh";
@@ -383,19 +399,19 @@ public final class NobiRepoSetup {
      * steps, runs `apt update` where the user can see the live output,
      * and retries a failed update 3 times (5s, 15s, 30s gaps). Success is
      * a Hit:/Get: line for a Nobi repo in the apt output — a 404 from the
-     * not-yet-created repo-9/10 is NOT a failure, but an update that
+     * single repo 404 is NOT a failure, but an update that
      * fetched no Nobi index at all is. The outcome is reported back
      * through the done/failed marker files.
      */
     private static String buildSetupScript() {
         StringBuilder script = new StringBuilder();
         script.append("#!/bin/sh\n");
-        script.append("# v23: visible Nobi repo setup + apt update with retries.\n");
+        script.append("# v31.5: visible Nobi repo setup + apt update with retries.\n");
         script.append("# The repo list files were already written by NobiRepoSetup; this script\n");
         script.append("# only shows the steps and runs apt update where the user can see it.\n");
         script.append("MARKER_DIR=\"$PREFIX/tmp\"\n");
         script.append("rm -f \"$MARKER_DIR/nobi-apt-update-done\" \"$MARKER_DIR/nobi-apt-update-failed\"\n");
-        script.append("echo \"NobiTerminal: Nobi sources set (10 lists).\"\n");
+        script.append("echo \"NobiTerminal: Nobi sources set (19 lists).\"\n");
         script.append("echo \"NobiTerminal: Official Termux sources disabled.\"\n");
         script.append("if ! command -v apt >/dev/null 2>&1; then\n");
         script.append("  echo \"NobiTerminal: apt update failed - apt not found.\"\n");
