@@ -37,10 +37,20 @@
         <!-- v21 w31: navy-tinted body + Nobi-hue secondary text. The v16 luminance-follow
              rule is untouched: SettingsActivity still picks day/night via setLocalNightMode,
              which selects this twin vs the values-night twin below. -->
-        <item name="android:windowBackground">@color/nobi_body_surface</item>
-        <item name="android:colorBackground">@color/nobi_body_surface</item>
-        <item name="colorSurface">@color/nobi_body_surface</item>
-        <item name="android:textColorSecondary">@color/nobi_secondary_text</item>
+        <!-- v31.11: terminal-theme glass settings both modes -->
+        <item name="android:windowBackground">#FF050A18</item>
+        <item name="android:colorBackground">#FF050A18</item>
+        <item name="colorSurface">#FF0A1428</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FF9FB3CC</item>
+        <item name="colorControlNormal">#FF5A7CA6</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.NobiGlass</item>
+    </style>
+
+    <style name="PreferenceThemeOverlay.NobiGlass" parent="@style/PreferenceThemeOverlay">
+        <item name="preferenceLayout">@layout/nobi_preference</item>
+        <item name="preferenceCategoryLayout">@layout/nobi_preference_category</item>
+        <item name="android:listDivider">@android:color/transparent</item>
     </style>
 
     <!-- v21 w41: Report-only identity theme (v17 Settings pattern). ReportActivity

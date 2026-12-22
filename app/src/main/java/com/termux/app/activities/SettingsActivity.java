@@ -66,6 +66,7 @@ public class SettingsActivity extends AppCompatActivity {
         // v17: dark text/icons in day mode, unreadable on navy.
         androidx.appcompat.widget.Toolbar toolbar = findViewById(com.termux.shared.R.id.toolbar);
         if (toolbar != null) {
+            toolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             toolbar.setTitleTextColor(android.graphics.Color.WHITE);
             android.graphics.drawable.Drawable navIcon = toolbar.getNavigationIcon();
             if (navIcon != null) navIcon.mutate().setTint(android.graphics.Color.WHITE);

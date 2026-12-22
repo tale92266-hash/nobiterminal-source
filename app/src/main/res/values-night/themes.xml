@@ -59,11 +59,13 @@
         <item name="android:statusBarColor">@color/nobi_navy</item>
         <item name="colorSecondary">@color/nobi_cyan</item>
         <item name="colorControlActivated">@color/nobi_cyan</item>
-        <item name="colorControlNormal">@color/nobi_periwinkle</item>
-        <item name="android:windowBackground">@color/nobi_body_surface</item>
-        <item name="android:colorBackground">@color/nobi_body_surface</item>
-        <item name="colorSurface">@color/nobi_body_surface</item>
-        <item name="android:textColorSecondary">@color/nobi_secondary_text</item>
+        <item name="colorControlNormal">#FF5A7CA6</item>
+        <item name="android:windowBackground">#FF050A18</item>
+        <item name="android:colorBackground">#FF050A18</item>
+        <item name="colorSurface">#FF0A1428</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FF9FB3CC</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.NobiGlass</item>
     </style>
 
     <!-- v22 w45: night twin of Theme.NobiReport.DayNight, following the
