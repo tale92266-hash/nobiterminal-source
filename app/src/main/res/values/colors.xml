@@ -40,8 +40,8 @@
     <!-- v27: day twins of the keycap + active-tab tokens (same roles as
          the night values above). v31.3: day fill is 80% alpha so the
          glass effect reads on the dark wallpaper too. -->
-    <color name="nobi_ds_keycap_bg">#CCE9EFF9</color>
-    <color name="nobi_ds_keycap_outline">#FFB9CBE8</color>
+    <color name="nobi_ds_keycap_bg">#66FFFFFF</color>
+    <color name="nobi_ds_keycap_outline">#668A9BB8</color>
     <color name="nobi_ds_keycap_active_outline">#FF1A73E8</color>
     <!-- v31.2: solid strip behind the extra keys (day twin = app bg).
          v31.3: no longer painted — see the night file. -->

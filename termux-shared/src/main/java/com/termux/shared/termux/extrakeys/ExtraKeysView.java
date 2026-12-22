@@ -336,8 +336,8 @@ public final class ExtraKeysView extends GridLayout {
             new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
         bg.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
-        bg.setColors(new int[]{nobiLightenColor(fillColor, 0.12f), fillColor});
-        bg.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+        bg.setColors(new int[]{nobiLightenColor(fillColor, 0.18f), fillColor});
+        bg.setCornerRadius(14 * getResources().getDisplayMetrics().density);
         bg.setStroke((int) (1 * getResources().getDisplayMetrics().density + 0.5f), mButtonOutlineColor);
         return bg;
     }
@@ -483,7 +483,33 @@ public final class ExtraKeysView extends GridLayout {
         // ViewPager background. (v31.2 painted a solid strip here —
         // that is exactly what Sam rejected: the bar looked like a
         // separate dark slab and the keys sank into it.)
-        setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        // v31.8: screenshot glass container — big rounded-rect
+        // translucent panel with thin light border, inset from the
+        // screen edges, wallpaper visible behind/around it.
+        {
+            float d = getResources().getDisplayMetrics().density;
+            android.graphics.drawable.GradientDrawable panel =
+                new android.graphics.drawable.GradientDrawable();
+            panel.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            panel.setColor(android.graphics.Color.argb(0x59,
+                android.graphics.Color.red(mBarBackgroundColor),
+                android.graphics.Color.green(mBarBackgroundColor),
+                android.graphics.Color.blue(mBarBackgroundColor)));
+            panel.setCornerRadius(24 * d);
+            panel.setStroke(Math.max(1, (int) (1 * d + 0.5f)),
+                android.graphics.Color.argb(0x40,
+                    android.graphics.Color.red(mButtonOutlineColor),
+                    android.graphics.Color.green(mButtonOutlineColor),
+                    android.graphics.Color.blue(mButtonOutlineColor)));
+            android.graphics.drawable.LayerDrawable inset =
+                new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{panel});
+            inset.setLayerInset(0, (int) (4 * d), (int) (2 * d),
+                (int) (4 * d), (int) (6 * d));
+            setBackground(inset);
+            setPadding((int) (12 * d), (int) (8 * d),
+                (int) (12 * d), (int) (12 * d));
+        }
 
         ExtraKeyButton[][] buttons = extraKeysInfo.getMatrix();
 
@@ -494,8 +520,8 @@ public final class ExtraKeysView extends GridLayout {
         // 1dp vertical so keys stay 34dp tall in a 36dp row. Row height
         // is unchanged (rowSpec FILL), and no key is added, removed,
         // reordered or re-handled.
-        int keyGapPx = (int) (3f * getResources().getDisplayMetrics().density + 0.5f);
-        int keyGapVerticalPx = (int) (1f * getResources().getDisplayMetrics().density + 0.5f);
+        int keyGapPx = (int) (4f * getResources().getDisplayMetrics().density + 0.5f);
+        int keyGapVerticalPx = (int) (4f * getResources().getDisplayMetrics().density + 0.5f);
 
         for (int row = 0; row < buttons.length; row++) {
             for (int col = 0; col < buttons[row].length; col++) {
@@ -528,7 +554,7 @@ public final class ExtraKeysView extends GridLayout {
                 button.setMaxLines(1);
                 button.setEllipsize(null);
                 TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button,
-                    8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
+                    9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
                 // v15: resting background was never set (buttons started
                 // v15: transparent, showing the bar behind them) — set it explicitly.
                 button.setBackground(nobiKeyBackground(mButtonBackgroundColor));
@@ -742,7 +768,7 @@ public final class ExtraKeysView extends GridLayout {
         // v31.1 (item 5): same 12sp max + 6dp side padding as the
         // keys themselves, so the popup label doesn't touch its border.
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button,
-            8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
+            9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
         int nobiKeyPaddingPx = (int) (6f * getResources().getDisplayMetrics().density + 0.5f);
         button.setPadding(nobiKeyPaddingPx, 0, nobiKeyPaddingPx, 0);
         button.setMinHeight(0);

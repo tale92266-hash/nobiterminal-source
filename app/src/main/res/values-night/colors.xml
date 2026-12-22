@@ -45,8 +45,8 @@
          float on the wallpaper, so the fill is translucent dark blue
          (#1A2436 at 70% alpha; the wave tints through it) with a
          brighter steel-blue outline (#6E93D6). -->
-    <color name="nobi_ds_keycap_bg">#B31A2436</color>
-    <color name="nobi_ds_keycap_outline">#FF6E93D6</color>
+    <color name="nobi_ds_keycap_bg">#662B3A52</color>
+    <color name="nobi_ds_keycap_outline">#66A8BEDD</color>
     <color name="nobi_ds_keycap_active_outline">#FF168BFF</color>
     <!-- v31.2: solid strip behind the extra keys (night twin = app bg).
          v31.3: no longer painted — the bar is transparent and the keys
