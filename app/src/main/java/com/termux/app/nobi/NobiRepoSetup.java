@@ -121,18 +121,31 @@ public final class NobiRepoSetup {
         "deb [trusted=yes] https://tale92266-hash.github.io/nobiterminal-repo-19 ./"
     };
 
-    /** Host/path fragments that identify an official Termux apt source. */
+    /**
+     * Host/path fragments that identify an official Termux apt source,
+     * including third-party mirrors of it (v31.6: a mirror line such as
+     * mirrors.nju.edu.cn/.../termux-main stayed active because only the
+     * official hosts were matched, and apt then picked official debs
+     * with com.termux paths that cannot install here).
+     */
     private static final String[] OFFICIAL_TERMUX_FRAGMENTS = {
         "termux.dev",
         "dl.bintray.com/termux",
-        "termux.net"
+        "termux.net",
+        "termux-main",
+        "termux-root",
+        "termux-x11",
+        "/termux/apt",
+        "mirrors."
     };
 
     private static final String BACKUP_FILE_NAME = "sources.list.nobi-backup";
 
     /** Private preferences: only the apt-update-done flag lives here. */
     private static final String PREFS_NAME = "NobiRepoSetup";
-    private static final String PREF_APT_UPDATE_DONE = "apt_update_done_19repos";
+    // v31.6: bumped so existing installs re-run the mirror cleanup and
+    // apt update once on open, even if the v31.5 update already succeeded.
+    private static final String PREF_APT_UPDATE_DONE = "apt_update_done_19repos_v2";
 
     /** Setup script + outcome markers, all under $PREFIX/tmp. */
     private static final String SETUP_SCRIPT_NAME = "nobi-repo-setup.sh";
@@ -291,8 +304,9 @@ public final class NobiRepoSetup {
         if (tokens.length < 2) return false;
         if (!"deb".equals(tokens[0]) && !"deb-src".equals(tokens[0])) return false;
         for (String token : tokens) {
+            String lower = token.toLowerCase(java.util.Locale.ROOT);
             for (String fragment : OFFICIAL_TERMUX_FRAGMENTS) {
-                if (token.contains(fragment)) return true;
+                if (lower.contains(fragment)) return true;
             }
         }
         return false;
