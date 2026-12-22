@@ -68,10 +68,21 @@ public final class NobiWelcome {
     public static void restoreReferenceMotdIfNeeded(Context context) {
         try {
             new Thread(() -> {
-                try {
-                    restoreMotd();
-                    restoreLoginGreetingName();
-                } catch (Exception ignored) {
+                // v31.7: on a fresh install this can run before bootstrap
+                // has extracted etc/motd + termux-login.sh, so the old
+                // one-shot check found no files and the first session
+                // still said Nobita. Retry until both files exist and
+                // have been processed (max ~2 minutes), then stop.
+                for (int attempt = 0; attempt < 60; attempt++) {
+                    try {
+                        restoreMotd();
+                        restoreLoginGreetingName();
+                        File motd = new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, "etc/motd");
+                        File login = new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, "etc/termux-login.sh");
+                        if (motd.isFile() && login.isFile()) break;
+                    } catch (Exception ignored) {
+                    }
+                    try { Thread.sleep(2000); } catch (InterruptedException e) { break; }
                 }
             }).start();
         } catch (Exception ignored) {

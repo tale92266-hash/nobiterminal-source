@@ -143,9 +143,9 @@ public final class NobiRepoSetup {
 
     /** Private preferences: only the apt-update-done flag lives here. */
     private static final String PREFS_NAME = "NobiRepoSetup";
-    // v31.6: bumped so existing installs re-run the mirror cleanup and
-    // apt update once on open, even if the v31.5 update already succeeded.
-    private static final String PREF_APT_UPDATE_DONE = "apt_update_done_19repos_v2";
+    // v31.7: bumped so existing installs re-run cleanup (incl. pkg wrapper)
+    // and apt update once on open.
+    private static final String PREF_APT_UPDATE_DONE = "apt_update_done_19repos_v3";
 
     /** Setup script + outcome markers, all under $PREFIX/tmp. */
     private static final String SETUP_SCRIPT_NAME = "nobi-repo-setup.sh";
@@ -234,7 +234,76 @@ public final class NobiRepoSetup {
                 if (commentOutOfficialTermuxLines(file, false)) changed = true;
             }
         }
+        if (ensurePkgWrapper()) changed = true;
         return changed;
+    }
+
+    /** Marker inside the pkg wrapper script written by ensurePkgWrapper. */
+    private static final String PKG_WRAPPER_MARKER = "NobiTerminal pkg wrapper v31.7";
+
+    /**
+     * v31.7: the stock `pkg` wrapper runs mirror selection on every
+     * install and re-adds an official termux-main mirror, whose debs
+     * (com.termux paths) then conflict with ours (krb5/openssh). Replace
+     * $PREFIX/bin/pkg with a thin apt passthrough keeping the pkg
+     * subcommands Sam uses; original backed up once as
+     * pkg.nobi-original. termux-change-repo is neutralised the same way
+     * (official mirrors can never work here). Idempotent: re-checked on
+     * every app open, so a termux-tools upgrade overwriting pkg gets
+     * re-wrapped next open.
+     */
+    private static boolean ensurePkgWrapper() {
+        boolean changed = false;
+        File binDir = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH);
+        String wrapper =
+            "#!/bin/sh\n" +
+            "# " + PKG_WRAPPER_MARKER + " - apt passthrough, no mirror selection.\n" +
+            "# Official Termux mirrors carry com.termux paths and conflict here;\n" +
+            "# NobiTerminal repos (nobi1-nobi19) are the only sources.\n" +
+            "# Original pkg backed up as pkg.nobi-original.\n" +
+            "cmd=\"$1\"; [ $# -gt 0 ] && shift\n" +
+            "case \"$cmd\" in\n" +
+            "  install|in) exec apt install \"$@\" ;;\n" +
+            "  uninstall|remove|rm) exec apt remove \"$@\" ;;\n" +
+            "  reinstall) exec apt install --reinstall \"$@\" ;;\n" +
+            "  upgrade|up) apt update && exec apt upgrade \"$@\" ;;\n" +
+            "  update) exec apt update \"$@\" ;;\n" +
+            "  search|se) exec apt search \"$@\" ;;\n" +
+            "  show|sh) exec apt show \"$@\" ;;\n" +
+            "  files) exec dpkg-query -L \"$@\" ;;\n" +
+            "  list-installed) exec apt list --installed \"$@\" ;;\n" +
+            "  list-all) exec apt list \"$@\" ;;\n" +
+            "  autoclean) exec apt autoclean \"$@\" ;;\n" +
+            "  clean) exec apt clean \"$@\" ;;\n" +
+            "  download) exec apt download \"$@\" ;;\n" +
+            "  ''|help|-h|--help) echo \"Usage: pkg <command> [packages]\"; echo \"Commands: install uninstall reinstall upgrade update search show files list-installed list-all autoclean clean download\" ;;\n" +
+            "  *) echo \"pkg: unknown command '$cmd' (try: pkg help)\" >&2; exit 1 ;;\n" +
+            "esac\n";
+        changed |= installWrapper(new File(binDir, "pkg"), wrapper);
+        String changeRepo =
+            "#!/bin/sh\n" +
+            "# " + PKG_WRAPPER_MARKER + " - official mirrors disabled.\n" +
+            "echo \"NobiTerminal: repositories are managed automatically (nobi1-nobi19).\"\n" +
+            "echo \"Official Termux mirrors cannot be used here.\"\n";
+        changed |= installWrapper(new File(binDir, "termux-change-repo"), changeRepo);
+        return changed;
+    }
+
+    /** Backs up the original once, then writes the wrapper executable. */
+    private static boolean installWrapper(File target, String script) {
+        if (!target.isFile()) return false;
+        String existing = readFile(target);
+        if (existing != null && existing.contains(PKG_WRAPPER_MARKER)) return false;
+        File backup = new File(target.getParentFile(), target.getName() + ".nobi-original");
+        try {
+            if (!backup.exists()) copyFile(target, backup);
+            writeFile(target, script);
+            target.setExecutable(true, false);
+            return true;
+        } catch (IOException e) {
+            Logger.logError(LOG_TAG, "Cannot wrap " + target.getName() + ": " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -427,6 +496,7 @@ public final class NobiRepoSetup {
         script.append("rm -f \"$MARKER_DIR/nobi-apt-update-done\" \"$MARKER_DIR/nobi-apt-update-failed\"\n");
         script.append("echo \"NobiTerminal: Nobi sources set (19 lists).\"\n");
         script.append("echo \"NobiTerminal: Official Termux sources disabled.\"\n");
+        script.append("echo \"NobiTerminal: pkg wrapper installed (apt passthrough).\"\n");
         script.append("if ! command -v apt >/dev/null 2>&1; then\n");
         script.append("  echo \"NobiTerminal: apt update failed - apt not found.\"\n");
         script.append("  touch \"$MARKER_DIR/nobi-apt-update-failed\"\n");

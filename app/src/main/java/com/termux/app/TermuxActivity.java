@@ -552,6 +552,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                         if (intent != null && intent.getExtras() != null) {
                             launchFailsafe = intent.getExtras().getBoolean(TERMUX_ACTIVITY.EXTRA_FAILSAFE_SESSION, false);
                         }
+                        // v31.7: greeting fix BEFORE the first session on a
+                        // fresh install (bootstrap just finished, motd now
+                        // exists) so it already says Sam, not Nobita.
+                        com.termux.app.nobi.NobiWelcome.restoreReferenceMotdIfNeeded(TermuxActivity.this);
                         // v6 (1): restore saved sessions instead of one fresh one.
                         if (!restoreNobiSessions()) {
                             mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
