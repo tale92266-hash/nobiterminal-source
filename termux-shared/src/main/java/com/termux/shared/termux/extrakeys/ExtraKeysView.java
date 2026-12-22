@@ -378,10 +378,6 @@ public final class ExtraKeysView extends GridLayout {
     protected void nobiFitLabel(MaterialButton button) {
         TextViewCompat.setAutoSizeTextTypeWithDefaults(button,
             TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
-        button.setInsetLeft(0);
-        button.setInsetRight(0);
-        button.setInsetTop(0);
-        button.setInsetBottom(0);
         button.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             if (r - l != orr - ol) nobiApplyFitLabel(button);
         });
