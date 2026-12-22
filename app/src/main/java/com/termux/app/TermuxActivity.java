@@ -2184,15 +2184,16 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         View drawer = findViewById(R.id.left_drawer);
         if (drawer != null) {
             if (mNobiDrawerOriginalBg == null) mNobiDrawerOriginalBg = drawer.getBackground();
-            if (nobiGlassLook()) {
-                android.graphics.drawable.GradientDrawable bg =
-                    new android.graphics.drawable.GradientDrawable();
-                bg.setColor(0xCC0A0F24);
-                bg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
-                drawer.setBackground(bg);
-            } else if (mNobiDrawerOriginalBg != null) {
-                drawer.setBackground(mNobiDrawerOriginalBg);
-            }
+            // v31.10: sidebar always dark glass (header/extra-keys
+            // compatible) in both modes, rounded trailing corners only.
+            android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xE6121E33, 0xE6080F1E});
+            float r = 24 * getResources().getDisplayMetrics().density;
+            bg.setCornerRadii(new float[]{0,0, r,r, r,r, 0,0});
+            bg.setStroke((int) getResources().getDisplayMetrics().density, 0x405A7CA6);
+            drawer.setBackground(bg);
         }
     }
 

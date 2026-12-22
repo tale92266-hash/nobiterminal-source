@@ -31,7 +31,7 @@
     <color name="nobi_ds_toolbar_bg">#FFFFFFFF</color>
     <color name="nobi_ds_surface">#FFFFFFFF</color>
     <color name="nobi_ds_elevated">#FFF1F5F9</color>
-    <color name="nobi_ds_selected">#FFDCE8FD</color>
+    <color name="nobi_ds_selected">#FF12345C</color>
     <color name="nobi_ds_accent">@color/nobi_cyan</color>
     <color name="nobi_ds_text_primary">#FF0F172A</color>
     <color name="nobi_ds_text_secondary">#FF475569</color>
@@ -51,8 +51,8 @@
     <color name="nobi_ds_success">#FF166534</color>
     <color name="nobi_ds_warning">#FF92400E</color>
     <color name="nobi_ds_error">#FFB91C1C</color>
-    <color name="nobi_ds_drawer_bg">#FFF4F6FC</color>
-    <color name="nobi_ds_drawer_text">#FF0F172A</color>
-    <color name="nobi_ds_drawer_text_secondary">#FF475569</color>
+    <color name="nobi_ds_drawer_bg">#E60A1224</color>
+    <color name="nobi_ds_drawer_text">#FFF2F5FC</color>
+    <color name="nobi_ds_drawer_text_secondary">#FF8FA3BF</color>
     <color name="nobi_ds_keycap_active_bg">#FF12345C</color>
 </resources>
