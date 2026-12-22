@@ -169,6 +169,7 @@ public class NobiTabsController {
 
         reconcileOrder(liveSessions);
         rebuildTabViews();
+        mActivity.updateNobiHeaderSubtitle();
     }
 
     /**
@@ -276,8 +277,7 @@ public class NobiTabsController {
         // v7 (71/84/87): tab style + density.
         SharedPreferences v7Prefs = mActivity.getSharedPreferences("nobi_v7", Context.MODE_PRIVATE);
         String tabStyle = v7Prefs.getString("tab_style", "rounded");
-        int activeText = isActive ? dsColor(R.color.nobi_ds_text_primary)
-            : dsColor(R.color.nobi_ds_text_secondary);
+        int activeText = isActive ? 0xFFFFFFFF : 0xFFB8C6DA;
         int failedText = dsColor(R.color.nobi_ds_error);
         // v31.1 (item 7): Acode-style tabs — SAME TO SAME as the
         // editor's .open-file-list (acode-web src/main.scss): 30px
@@ -289,38 +289,28 @@ public class NobiTabsController {
         // the ">_" icon was. Order, persistence, drag-reorder,
         // rename, notes, colours and running/exited states are all
         // untouched.
-        android.graphics.drawable.Drawable tabBackground;
-        if (isActive) {
-            // Layer 0 = accent (full rect), layer 1 = selected body
-            // inset 2dp from the top -> an exact 2dp top border.
-            android.graphics.drawable.GradientDrawable border =
-                new android.graphics.drawable.GradientDrawable();
-            border.setColor(dsColor(R.color.nobi_ds_accent));
-            android.graphics.drawable.GradientDrawable body =
-                new android.graphics.drawable.GradientDrawable();
-            body.setColor(dsColor(R.color.nobi_ds_selected));
-            android.graphics.drawable.LayerDrawable layered =
-                new android.graphics.drawable.LayerDrawable(
-                    new android.graphics.drawable.Drawable[]{border, body});
-            layered.setLayerInset(1, 0, dp(2), 0, 0);
-            tabBackground = layered;
-        } else {
-            android.graphics.drawable.GradientDrawable tabBg =
-                new android.graphics.drawable.GradientDrawable();
-            tabBg.setColor(dsColor(R.color.nobi_ds_surface));
-            tabBackground = tabBg;
-        }
+        // v31.9: screenshot tabs — rounded dark-glass chips inside
+        // the header card; active = cyan border + soft cyan fill.
+        android.graphics.drawable.GradientDrawable tabBg =
+            new android.graphics.drawable.GradientDrawable();
+        tabBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        tabBg.setCornerRadius(dp(10));
+        tabBg.setColor(isActive ? 0x332B7FFF : 0x662B3A52);
+        tabBg.setStroke(Math.max(1, dp(1)),
+            isActive ? 0xFF38BDF8 : 0x335A7CA6);
+        android.graphics.drawable.Drawable tabBackground = tabBg;
         tab.setBackground(tabBackground);
         // Square Acode tile: no vertical padding (children are centred
         // by the tab's CENTER_VERTICAL gravity), 10dp start / 4dp end.
-        tab.setPadding(dp(10), 0, dp(4), 0);
+        tab.setPadding(dp(10), 0, dp(6), 0);
 
         // Fixed 120dp width, MATCH_PARENT height (30dp strip), flush
         // against neighbouring tabs (0 margins) — Acode tiles sit edge
         // to edge in the strip, no gaps.
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(
-            dp(120), LinearLayout.LayoutParams.MATCH_PARENT);
-        tabParams.setMargins(0, 0, 0, 0);
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(36));
+        tabParams.setMargins(dp(3), 0, dp(3), 0);
+        tabParams.gravity = Gravity.CENTER_VERTICAL;
         tab.setLayoutParams(tabParams);
 
         // v6 (10): per-tab colour dot, shown before the title when set.
@@ -338,10 +328,10 @@ public class NobiTabsController {
         // terminal icon is gone. Bold, monospace, accent on the active
         // tab so the number reads at a glance.
         TextView numberView = new TextView(mActivity);
-        numberView.setText(String.valueOf(displayIndex + 1));
+        numberView.setText(isActive ? "\u25CF" : ">_");
         numberView.setTextSize(13);
         numberView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        numberView.setTextColor(isActive ? dsColor(R.color.nobi_ds_accent) : activeText);
+        numberView.setTextColor(isActive ? 0xFF38BDF8 : 0xFF8FA6BF);
         numberView.setPadding(0, 0, dp(6), 0);
         tab.addView(numberView);
         // Exited session: strike through the number too (the title,
@@ -363,12 +353,15 @@ public class NobiTabsController {
         // children from the left and the × sat mid-tab whenever the
         // tab was wider than its content (minWidth 88dp).
         String tabLabel = resolveTabLabel(session, displayIndex);
-        if (!tabLabel.equals(String.valueOf(displayIndex + 1))) {
+        if (tabLabel.equals(String.valueOf(displayIndex + 1))) tabLabel = "bash";
+        tabLabel = (displayIndex + 1) + " \u2022 " + tabLabel;
+        if (true) {
             TextView titleView = new TextView(mActivity);
             titleView.setText(tabLabel);
             titleView.setSingleLine(true);
-            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setEllipsize(null);
             titleView.setTextSize(13);
+            titleView.setGravity(Gravity.CENTER_VERTICAL);
             titleView.setTextColor(activeText);
             // v7 (71): underline style underlines the active tab's title;
             // dots style prefixes the active tab with an accent dot.
@@ -383,7 +376,7 @@ public class NobiTabsController {
                     titleView.setTextColor(failedText);
             }
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             titleView.setLayoutParams(titleParams);
             tab.addView(titleView);
         } else {

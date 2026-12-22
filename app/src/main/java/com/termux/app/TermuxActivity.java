@@ -1977,34 +1977,56 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     //   settings -> SettingsActivity (same intent as the drawer row)
     //   overflow -> the terminal context menu (same as onCreateOptionsMenu)
     private void setupNobiToolbar() {
-        com.google.android.material.appbar.MaterialToolbar toolbar =
-            findViewById(R.id.nobi_toolbar);
-        if (toolbar == null) return;
-        toolbar.setNavigationOnClickListener(v -> {
+        // v31.9: floating glass header card (Sam screenshot) — custom
+        // header row replaces the MaterialToolbar; every icon is wired
+        // to the same existing actions.
+        View menu = findViewById(R.id.nobi_header_menu);
+        if (menu != null) menu.setOnClickListener(v -> {
             androidx.drawerlayout.widget.DrawerLayout drawer = getDrawer();
             if (drawer == null) return;
-            // v31: hamburger toggles — open on first click, close on the
-            // next (it only opened before; closing needed an outside tap).
             if (drawer.isDrawerOpen(android.view.Gravity.LEFT))
                 drawer.closeDrawer(android.view.Gravity.LEFT);
             else
                 drawer.openDrawer(android.view.Gravity.LEFT);
         });
-        toolbar.inflateMenu(R.menu.nobi_toolbar_menu);
-        toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nobi_toolbar_search) {
-                NobiTerminalSearch.show(this, getCurrentSession(), getTerminalView());
-                return true;
-            } else if (id == R.id.nobi_toolbar_settings) {
-                ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
-                return true;
-            } else if (id == R.id.nobi_toolbar_overflow) {
-                if (mTerminalView != null) mTerminalView.showContextMenu();
-                return true;
-            }
-            return false;
+        View search = findViewById(R.id.nobi_header_search);
+        if (search != null) search.setOnClickListener(v ->
+            NobiTerminalSearch.show(this, getCurrentSession(), getTerminalView()));
+        View split = findViewById(R.id.nobi_header_split);
+        if (split != null) split.setOnClickListener(v -> {
+            mTermuxTerminalSessionActivityClient.addNewSession(false, null);
+            if (mNobiTabsController != null) mNobiTabsController.refreshTabs();
         });
+        View swap = findViewById(R.id.nobi_header_swap);
+        if (swap != null) swap.setOnClickListener(v ->
+            mTermuxTerminalSessionActivityClient.switchToSession(true));
+        View settings = findViewById(R.id.nobi_header_settings);
+        if (settings != null) settings.setOnClickListener(v ->
+            ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class)));
+        View overflow = findViewById(R.id.nobi_header_overflow);
+        if (overflow != null) overflow.setOnClickListener(v -> {
+            if (mTerminalView != null) mTerminalView.showContextMenu();
+        });
+        View grid = findViewById(R.id.nobi_tab_grid);
+        if (grid != null) grid.setOnClickListener(v -> {
+            androidx.drawerlayout.widget.DrawerLayout drawer = getDrawer();
+            if (drawer != null) drawer.openDrawer(android.view.Gravity.LEFT);
+        });
+        updateNobiHeaderSubtitle();
+    }
+
+    /** v31.9: live header subtitle — real session index + real time. */
+    public void updateNobiHeaderSubtitle() {
+        android.widget.TextView subtitle = findViewById(R.id.nobi_header_subtitle);
+        if (subtitle == null) return;
+        int index = 1;
+        if (mNobiTabsController != null && getCurrentSession() != null) {
+            int pos = mNobiTabsController.getOrderedSessions().indexOf(getCurrentSession());
+            if (pos >= 0) index = pos + 1;
+        }
+        String time = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.US)
+            .format(new java.util.Date());
+        subtitle.setText("Linux Terminal \u2022 tty" + index + " \u2022 bash \u2022 " + time);
     }
 
     // ---- v31.1 (item 2): the drawer header block is gone (the

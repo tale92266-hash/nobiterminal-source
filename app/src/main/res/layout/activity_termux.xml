@@ -5,7 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:background="#040918">
 
     <!-- v26: the 56dp toolbar WITH heading is back (spec Phase 2 +
          reference screenshot) — this supersedes v25's heading removal
@@ -18,22 +19,183 @@
          title start right after the hamburger, flush with the drawer
          edge below. The tabs bar sits directly below it. -->
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/nobi_toolbar"
+    <!-- v31.9: floating dark-glass header card over the canvas
+         (Sam screenshot): hamburger+cyan dot, N icon, title+LOCAL
+         pill, live subtitle, search/split/swap/settings/overflow,
+         cyan divider, session tabs inside the same card. -->
+    <LinearLayout
+        android:id="@+id/nobi_header_card"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/nobi_ds_toolbar_height"
-        android:background="@color/nobi_ds_toolbar_bg"
-        app:navigationIcon="@drawable/ic_nobi_menu"
-        app:logo="@drawable/ic_nobi_toolbar_app_icon"
-        app:contentInsetStart="0dp"
-        app:contentInsetStartWithNavigation="0dp"
-        app:titleMarginStart="8dp"
-        app:title="@string/nobi_toolbar_title"
-        app:subtitle="@string/nobi_toolbar_subtitle"
-        app:titleTextAppearance="@style/NobiDsToolbarTitle"
-        app:subtitleTextAppearance="@style/NobiDsToolbarSubtitle"
-        app:titleTextColor="@color/nobi_ds_text_primary"
-        app:subtitleTextColor="@color/nobi_ds_text_secondary" />
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/nobi_header_glass"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/nobi_header_menu"
+                android:layout_width="40dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Menu">
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_nobi_menu"
+                    app:tint="@android:color/white"
+                    android:contentDescription="@null" />
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/nobi_local_pill" />
+            </FrameLayout>
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="2dp"
+                android:src="@drawable/ic_nobi_toolbar_app_icon"
+                android:contentDescription="@null" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:text="@string/nobi_toolbar_title"
+                        android:textColor="@android:color/white"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="7dp"
+                        android:background="@drawable/nobi_local_pill"
+                        android:paddingStart="7dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="2dp"
+                        android:maxLines="1"
+                        android:text="● LOCAL"
+                        android:textColor="#38BDF8"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/nobi_header_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:maxLines="1"
+                    android:text="@string/nobi_toolbar_subtitle"
+                    android:textColor="#9FB3C8"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <ImageView android:id="@+id/nobi_header_search" android:layout_width="36dp" android:layout_height="48dp" android:padding="8dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nobi_search" app:tint="@android:color/white" android:contentDescription="Search" />
+            <ImageView android:id="@+id/nobi_header_split" android:layout_width="36dp" android:layout_height="48dp" android:padding="8dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nobi_split" android:contentDescription="New session" />
+            <ImageView android:id="@+id/nobi_header_swap" android:layout_width="36dp" android:layout_height="48dp" android:padding="8dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nobi_swap" android:contentDescription="Switch session" />
+            <ImageView android:id="@+id/nobi_header_settings" android:layout_width="36dp" android:layout_height="48dp" android:padding="8dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_settings" app:tint="@android:color/white" android:contentDescription="Settings" />
+            <ImageView android:id="@+id/nobi_header_overflow" android:layout_width="32dp" android:layout_height="48dp" android:padding="6dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nobi_overflow" app:tint="@android:color/white" android:contentDescription="More" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/nobi_header_divider" />
+
+        <LinearLayout
+            android:id="@+id/nobi_tabs_bar"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:orientation="horizontal"
+            android:background="@android:color/transparent">
+
+            <HorizontalScrollView
+                android:id="@+id/nobi_tabs_scroll_view"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/nobi_tabs_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/nobi_tab_add"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/nobi_header_btn"
+                android:gravity="center"
+                android:text="+"
+                android:textSize="20sp"
+                android:textColor="@android:color/white"
+                android:contentDescription="New session" />
+
+            <ImageView
+                android:id="@+id/nobi_tab_grid"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/nobi_header_btn"
+                android:padding="9dp"
+                android:src="@drawable/ic_nobi_grid"
+                android:contentDescription="Sessions" />
+        </LinearLayout>
+
+        <!-- v6 (9): active session's note, shown under the tabs bar when set. -->
+        <TextView
+            android:id="@+id/nobi_tab_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="4dp"
+            android:background="@android:color/transparent"
+            android:textColor="#9FB3C8"
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+    </LinearLayout>
 
     <!-- v31: the DrawerLayout now wraps the tabs bar + note + terminal
          content (not just the terminal). The drawer slides OVER the tab
@@ -64,54 +226,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/nobi_tabs_bar"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/nobi_ds_tabs_bar_height"
-                android:orientation="horizontal"
-                android:background="@color/nobi_ds_app_bg">
-
-                <HorizontalScrollView
-                    android:id="@+id/nobi_tabs_scroll_view"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/nobi_tabs_container"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
-
-                <TextView
-                    android:id="@+id/nobi_tab_add"
-                    android:layout_width="48dp"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="+"
-                    android:textSize="20sp"
-                    android:textColor="@color/nobi_ds_accent"
-                    android:contentDescription="New session" />
-            </LinearLayout>
-
-            <!-- v6 (9): active session's note, shown under the tabs bar when set. -->
-            <TextView
-                android:id="@+id/nobi_tab_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="4dp"
-                android:background="@color/nobi_ds_app_bg"
-                android:textColor="@color/nobi_ds_text_secondary"
-                android:textSize="12sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
 
             <!-- v27: terminal workspace — one continuous surface. The
                  wallpaper lives on an ImageView BEHIND the TerminalView

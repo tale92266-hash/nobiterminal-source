@@ -54,4 +54,5 @@
     <color name="nobi_ds_drawer_bg">#FFF4F6FC</color>
     <color name="nobi_ds_drawer_text">#FF0F172A</color>
     <color name="nobi_ds_drawer_text_secondary">#FF475569</color>
+    <color name="nobi_ds_keycap_active_bg">#FF12345C</color>
 </resources>
