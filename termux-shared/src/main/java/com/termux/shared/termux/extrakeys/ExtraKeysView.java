@@ -551,6 +551,11 @@ public final class ExtraKeysView extends GridLayout {
                 // comfortably inside the key with space on all sides.
                 // Still one line, never wrapped or cut.
                 button.setSingleLine(true);
+                // v31.8: perfect centre alignment of label/symbol
+                // inside the glass keycap (Sam screenshot detail).
+                button.setGravity(android.view.Gravity.CENTER);
+                button.setTextAlignment(android.view.View.TEXT_ALIGNMENT_CENTER);
+                button.setIncludeFontPadding(false);
                 button.setMaxLines(1);
                 button.setEllipsize(null);
                 TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button,
@@ -762,6 +767,9 @@ public final class ExtraKeysView extends GridLayout {
         }
         button.setText(extraButton.getDisplay());
         button.setAllCaps(mButtonTextAllCaps);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setTextAlignment(android.view.View.TEXT_ALIGNMENT_CENTER);
+        button.setIncludeFontPadding(false);
         button.setSingleLine(true);
         button.setMaxLines(1);
         button.setEllipsize(null);
