@@ -337,7 +337,7 @@ public final class ExtraKeysView extends GridLayout {
         bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
         bg.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
         bg.setColors(new int[]{nobiLightenColor(fillColor, 0.18f), fillColor});
-        bg.setCornerRadius(14 * getResources().getDisplayMetrics().density);
+        bg.setCornerRadius(12 * getResources().getDisplayMetrics().density);
         bg.setStroke((int) (1 * getResources().getDisplayMetrics().density + 0.5f), mButtonOutlineColor);
         return bg;
     }
@@ -366,6 +366,52 @@ public final class ExtraKeysView extends GridLayout {
             ((MaterialButton) view).setBackgroundTintList(null);
     }
 
+
+
+    /**
+     * v31.9: manual shrink-to-fit for key labels. MaterialButton +
+     * TextViewCompat autosize did not shrink on device (HOME/PGUP/
+     * CTRL/PGDN truncated in Sam's screenshot), so measure the label
+     * ourselves once the key has a real width and scale text down
+     * until the WHOLE label fits. Never ellipsizes/truncates.
+     */
+    protected void nobiFitLabel(MaterialButton button) {
+        TextViewCompat.setAutoSizeTextTypeWithDefaults(button,
+            TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
+        button.setInsetLeft(0);
+        button.setInsetRight(0);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            if (r - l != orr - ol) nobiApplyFitLabel(button);
+        });
+        button.post(() -> nobiApplyFitLabel(button));
+    }
+
+    protected void nobiApplyFitLabel(MaterialButton button) {
+        int width = button.getWidth();
+        CharSequence text = button.getText();
+        if (width <= 0 || text == null || text.length() == 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        float scaled = getResources().getDisplayMetrics().scaledDensity;
+        float avail = width - button.getPaddingLeft() - button.getPaddingRight()
+            - 4f * density;
+        if (avail <= 0) return;
+        String label = button.isAllCaps()
+            ? text.toString().toUpperCase(java.util.Locale.ROOT) : text.toString();
+        android.text.TextPaint paint = new android.text.TextPaint(button.getPaint());
+        float maxPx = 15f * scaled;
+        paint.setTextSize(maxPx);
+        float measured = paint.measureText(label);
+        float sizePx = maxPx;
+        if (measured > avail) {
+            sizePx = maxPx * (avail / measured);
+            float floorPx = 6f * scaled;
+            if (sizePx < floorPx) sizePx = floorPx;
+        }
+        if (Math.abs(button.getTextSize() - sizePx) > 0.5f)
+            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
+    }
 
     /** Get {@link #mButtonTextColor}. */
     public int getButtonTextColor() {
@@ -491,7 +537,7 @@ public final class ExtraKeysView extends GridLayout {
             android.graphics.drawable.GradientDrawable panel =
                 new android.graphics.drawable.GradientDrawable();
             panel.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            panel.setColor(android.graphics.Color.argb(0x59,
+            panel.setColor(android.graphics.Color.argb(0x8C,
                 android.graphics.Color.red(mBarBackgroundColor),
                 android.graphics.Color.green(mBarBackgroundColor),
                 android.graphics.Color.blue(mBarBackgroundColor)));
@@ -558,8 +604,7 @@ public final class ExtraKeysView extends GridLayout {
                 button.setIncludeFontPadding(false);
                 button.setMaxLines(1);
                 button.setEllipsize(null);
-                TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button,
-                    9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
+                nobiFitLabel(button);
                 // v15: resting background was never set (buttons started
                 // v15: transparent, showing the bar behind them) — set it explicitly.
                 button.setBackground(nobiKeyBackground(mButtonBackgroundColor));
@@ -568,7 +613,7 @@ public final class ExtraKeysView extends GridLayout {
                 button.setAllCaps(mButtonTextAllCaps);
                 // v31.1 (item 5): 6dp horizontal padding — the label
                 // must not touch the key borders.
-                int nobiKeyPaddingPx = (int) (6f * getResources().getDisplayMetrics().density + 0.5f);
+                int nobiKeyPaddingPx = (int) (2f * getResources().getDisplayMetrics().density + 0.5f);
                 button.setPadding(nobiKeyPaddingPx, 0, nobiKeyPaddingPx, 0);
                 // v31.2: never let a MaterialButton minimum width force
                 // a key wider than its grid column (belt-and-braces next
@@ -775,9 +820,8 @@ public final class ExtraKeysView extends GridLayout {
         button.setEllipsize(null);
         // v31.1 (item 5): same 12sp max + 6dp side padding as the
         // keys themselves, so the popup label doesn't touch its border.
-        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button,
-            9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
-        int nobiKeyPaddingPx = (int) (6f * getResources().getDisplayMetrics().density + 0.5f);
+        nobiFitLabel(button);
+        int nobiKeyPaddingPx = (int) (2f * getResources().getDisplayMetrics().density + 0.5f);
         button.setPadding(nobiKeyPaddingPx, 0, nobiKeyPaddingPx, 0);
         button.setMinHeight(0);
         button.setMinWidth(0);

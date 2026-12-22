@@ -122,11 +122,11 @@
              pressed/active = selected surface (#3C4043 / #E0F2FE), text
              resolves per-mode. nobi_key_pressed stays defined but unused
              here. -->
-        <item name="extraKeysButtonTextColor">@color/nobi_ds_text_primary</item>
+        <item name="extraKeysButtonTextColor">@android:color/white</item>
         <item name="extraKeysButtonActiveTextColor">@color/nobi_ds_accent</item>
         <!-- v27: dedicated keycap colours (day twins of the night pair). -->
         <item name="extraKeysButtonBackgroundColor">@color/nobi_ds_keycap_bg</item>
-        <item name="extraKeysButtonActiveBackgroundColor">@color/nobi_ds_selected</item>
+        <item name="extraKeysButtonActiveBackgroundColor">#FF12345C</item>
         <item name="extraKeysButtonOutlineColor">@color/nobi_ds_keycap_outline</item>
         <!-- v31.2: solid strip behind the extra keys. -->
         <item name="extraKeysBarBackgroundColor">@color/nobi_ds_extra_keys_bar_bg</item>
