@@ -50,6 +50,23 @@ public class SettingsActivity extends AppCompatActivity {
         // v16: is exactly what let Settings drift from the terminal.
         getDelegate().setLocalNightMode(nobiDesiredNightMode());
 
+        // v31.11: glass rows on every settings screen/sub-screen (old
+        // preference lib has no preferenceLayout theme attr, so set the
+        // layout resource per preference when each fragment's view is made).
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+            new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                @Override
+                public void onFragmentViewCreated(@NonNull androidx.fragment.app.FragmentManager fm,
+                        @NonNull androidx.fragment.app.Fragment f, @NonNull android.view.View v,
+                        android.os.Bundle b) {
+                    if (f instanceof PreferenceFragmentCompat) {
+                        androidx.preference.PreferenceScreen screen =
+                            ((PreferenceFragmentCompat) f).getPreferenceScreen();
+                        if (screen != null) nobiGlassPreferences(screen);
+                    }
+                }
+            }, true);
+
         setContentView(R.layout.activity_settings);
         if (savedInstanceState == null) {
             getSupportFragmentManager()
@@ -70,6 +87,20 @@ public class SettingsActivity extends AppCompatActivity {
             toolbar.setTitleTextColor(android.graphics.Color.WHITE);
             android.graphics.drawable.Drawable navIcon = toolbar.getNavigationIcon();
             if (navIcon != null) navIcon.mutate().setTint(android.graphics.Color.WHITE);
+        }
+    }
+
+    private static void nobiGlassPreferences(androidx.preference.PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference pref = group.getPreference(i);
+            if (pref instanceof androidx.preference.PreferenceCategory) {
+                pref.setLayoutResource(R.layout.nobi_preference_category);
+            } else {
+                pref.setLayoutResource(R.layout.nobi_preference);
+            }
+            if (pref instanceof androidx.preference.PreferenceGroup) {
+                nobiGlassPreferences((androidx.preference.PreferenceGroup) pref);
+            }
         }
     }
 

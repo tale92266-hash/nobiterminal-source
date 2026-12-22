@@ -65,7 +65,6 @@
         <item name="colorSurface">#FF0A1428</item>
         <item name="android:textColorPrimary">#FFFFFFFF</item>
         <item name="android:textColorSecondary">#FF9FB3CC</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay.NobiGlass</item>
     </style>
 
     <!-- v22 w45: night twin of Theme.NobiReport.DayNight, following the
