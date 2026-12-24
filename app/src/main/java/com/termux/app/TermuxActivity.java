@@ -386,6 +386,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         refreshNobiTabs();
 
+        // v31.12: keep the External Storage subtitle current.
+        refreshExternalStorageRow();
+
         if (mTermuxTerminalViewClient != null)
             mTermuxTerminalViewClient.onResume();
 
@@ -897,6 +900,22 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             });
         }
 
+        // v31.12: External Storage shortcut (Add Storage style).
+        // Tap: first time picks a folder, later taps open the saved
+        // folder in the terminal. Long-press: change / remove.
+        View externalStorageItem = findViewById(R.id.nobi_menu_external_storage);
+        if (externalStorageItem != null) {
+            externalStorageItem.setOnClickListener(v -> {
+                getDrawer().closeDrawers();
+                onExternalStorageClicked();
+            });
+            externalStorageItem.setOnLongClickListener(v -> {
+                showExternalStorageMenu();
+                return true;
+            });
+            refreshExternalStorageRow();
+        }
+
         View newSessionItem = findViewById(R.id.nobi_menu_new_session);
         if (newSessionItem != null) {
             newSessionItem.setOnClickListener(v -> {
@@ -978,6 +997,229 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         applyNobiDrawerCustomization();
         applyNobiDrawerDensityAndGlass();
     }
+
+    // region v31.12: External Storage shortcut
+
+    private static final int REQUEST_EXTERNAL_STORAGE_TREE = 31012;
+
+    /** Set while the storage-permission prompt is up for this shortcut. */
+    private boolean mPendingExternalStorageOpen = false;
+
+    /** Subtitle under the row: saved folder name/path, else the hint. */
+    private void refreshExternalStorageRow() {
+        android.widget.TextView subtitle =
+            findViewById(R.id.nobi_menu_external_storage_subtitle);
+        if (subtitle == null) return;
+        if (!com.termux.app.nobi.NobiExternalStorage.hasSavedFolder(this)) {
+            subtitle.setText(R.string.nobi_external_storage_choose);
+            return;
+        }
+        String name = com.termux.app.nobi.NobiExternalStorage
+            .savedDisplayName(this);
+        String path = com.termux.app.nobi.NobiExternalStorage
+            .savedRealPath(this);
+        if (name != null && !name.isEmpty() && path != null) {
+            subtitle.setText(name + "  ·  " + path);
+        } else if (path != null) {
+            subtitle.setText(path);
+        } else if (name != null && !name.isEmpty()) {
+            subtitle.setText(name);
+        } else {
+            subtitle.setText(R.string.nobi_external_storage_choose);
+        }
+    }
+
+    private void onExternalStorageClicked() {
+        if (!com.termux.app.nobi.NobiExternalStorage.hasSavedFolder(this)) {
+            launchExternalStoragePicker();
+            return;
+        }
+        String uriString = com.termux.app.nobi.NobiExternalStorage
+            .savedTreeUri(this);
+        Uri treeUri = Uri.parse(uriString);
+        if (!com.termux.app.nobi.NobiExternalStorage
+                .hasPersistedPermission(this, treeUri)) {
+            // Grant revoked (system settings / folder removed): ask
+            // for the folder again instead of failing silently.
+            showToast(getString(
+                R.string.nobi_external_storage_permission_lost), true);
+            launchExternalStoragePicker();
+            return;
+        }
+        openSavedExternalStorage();
+    }
+
+    private void launchExternalStoragePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+            | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_EXTERNAL_STORAGE_TREE);
+        } catch (ActivityNotFoundException e) {
+            showToast(getString(
+                R.string.nobi_external_storage_picker_failed), true);
+        }
+    }
+
+    /** Picker result: persist the grant, save, then open the folder. */
+    private void onExternalStoragePicked(Intent data) {
+        if (data == null || data.getData() == null) return;
+        Uri treeUri = data.getData();
+        // Replacing an older shortcut: drop its grant first.
+        String oldUri = com.termux.app.nobi.NobiExternalStorage
+            .savedTreeUri(this);
+        if (oldUri != null && !oldUri.equals(treeUri.toString())) {
+            com.termux.app.nobi.NobiExternalStorage
+                .releasePersistedPermission(this, Uri.parse(oldUri));
+        }
+        com.termux.app.nobi.NobiExternalStorage
+            .takePersistablePermission(this, data, treeUri);
+        String name = com.termux.app.nobi.NobiExternalStorage
+            .queryDisplayName(this, treeUri);
+        String path = com.termux.app.nobi.NobiExternalStorage
+            .deriveRealPath(treeUri);
+        com.termux.app.nobi.NobiExternalStorage.save(this, treeUri, name, path);
+        refreshExternalStorageRow();
+        String label = path != null ? path
+            : (name != null ? name : treeUri.toString());
+        showToast(getString(R.string.nobi_external_storage_saved, label),
+            false);
+        openSavedExternalStorage();
+    }
+
+    /**
+     * Open the saved folder in the terminal: focus the session already
+     * sitting there, else start a new session with that folder as its
+     * working directory (the shell really cds there). A folder with no
+     * shell-visible path, a deleted folder, or a missing storage
+     * permission each get their own honest message — never a crash
+     * and never a fake "opened".
+     */
+    private void openSavedExternalStorage() {
+        String path = com.termux.app.nobi.NobiExternalStorage
+            .savedRealPath(this);
+        if (path == null || path.isEmpty()) {
+            new AlertDialog.Builder(this)
+                .setTitle(R.string.nobi_menu_external_storage)
+                .setMessage(R.string.nobi_external_storage_no_path)
+                .setPositiveButton(R.string.nobi_external_storage_change,
+                    (dialog, which) -> launchExternalStoragePicker())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+            return;
+        }
+        java.io.File dir = new java.io.File(path);
+        if (dir.isDirectory() && dir.canRead()) {
+            openTerminalInFolder(path);
+            return;
+        }
+        boolean storageGranted = PermissionUtils.checkStoragePermission(
+            this, PermissionUtils.isLegacyExternalStoragePossible(this));
+        if (!storageGranted) {
+            // The SAF grant alone does not give the shell access; the
+            // legacy/manage storage permission does. Ask for it (the
+            // same flow termux-setup-storage uses) and open the folder
+            // as soon as it is granted.
+            mPendingExternalStorageOpen = true;
+            showToast(getString(
+                R.string.nobi_external_storage_need_permission), true);
+            requestStoragePermission(false);
+            return;
+        }
+        // Permission is fine but the folder is gone.
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.nobi_menu_external_storage)
+            .setMessage(R.string.nobi_external_storage_missing)
+            .setPositiveButton(R.string.nobi_external_storage_change,
+                (dialog, which) -> launchExternalStoragePicker())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void openTerminalInFolder(String path) {
+        try {
+            for (com.termux.shared.termux.shell.command.runner.terminal
+                    .TermuxSession termuxSession
+                    : mTermuxService.getTermuxSessions()) {
+                if (termuxSession == null) continue;
+                TerminalSession session = termuxSession.getTerminalSession();
+                if (session != null && path.equals(session.getCwd())) {
+                    mTermuxTerminalSessionActivityClient
+                        .setCurrentSession(session);
+                    if (mNobiTabsController != null)
+                        mNobiTabsController.refreshTabs();
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String name = com.termux.app.nobi.NobiExternalStorage
+            .savedDisplayName(this);
+        boolean started = mTermuxTerminalSessionActivityClient
+            .addNewSessionWithCwd(path,
+                (name == null || name.isEmpty()) ? null : name);
+        if (mNobiTabsController != null) mNobiTabsController.refreshTabs();
+        if (!started) {
+            showToast(getString(R.string.nobi_no_running_session), true);
+        }
+    }
+
+    /** Long-press menu: open / change / remove the shortcut. */
+    private void showExternalStorageMenu() {
+        if (!com.termux.app.nobi.NobiExternalStorage.hasSavedFolder(this)) {
+            getDrawer().closeDrawers();
+            launchExternalStoragePicker();
+            return;
+        }
+        String name = com.termux.app.nobi.NobiExternalStorage
+            .savedDisplayName(this);
+        String path = com.termux.app.nobi.NobiExternalStorage
+            .savedRealPath(this);
+        String title = getString(R.string.nobi_menu_external_storage);
+        if (name != null && !name.isEmpty()) title = title + " — " + name;
+        CharSequence[] items = new CharSequence[]{
+            getString(R.string.nobi_external_storage_open)
+                + (path != null ? "\n" + path : ""),
+            getString(R.string.nobi_external_storage_change),
+            getString(R.string.nobi_external_storage_remove)
+        };
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(items, (dialog, which) -> {
+                getDrawer().closeDrawers();
+                if (which == 0) {
+                    onExternalStorageClicked();
+                } else if (which == 1) {
+                    launchExternalStoragePicker();
+                } else {
+                    String uriString = com.termux.app.nobi
+                        .NobiExternalStorage.savedTreeUri(this);
+                    if (uriString != null) {
+                        com.termux.app.nobi.NobiExternalStorage
+                            .releasePersistedPermission(
+                                this, Uri.parse(uriString));
+                    }
+                    com.termux.app.nobi.NobiExternalStorage.clear(this);
+                    refreshExternalStorageRow();
+                    showToast(getString(
+                        R.string.nobi_external_storage_removed), false);
+                }
+            })
+            .show();
+    }
+
+    /** Storage permission just granted: finish a pending shortcut open. */
+    private void maybeOpenPendingExternalStorage() {
+        if (!mPendingExternalStorageOpen) return;
+        mPendingExternalStorageOpen = false;
+        if (PermissionUtils.checkStoragePermission(this,
+                PermissionUtils.isLegacyExternalStoragePossible(this))) {
+            openSavedExternalStorage();
+        }
+    }
+
+    // endregion v31.12: External Storage shortcut
 
 
 
@@ -2047,6 +2289,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         setDrawerRowTag(R.id.nobi_menu_new_window, "new_window");
         setDrawerRowTag(R.id.nobi_menu_nobicode, "nobicode");
         setDrawerRowTag(R.id.nobi_menu_nobifile, "nobifile");
+        setDrawerRowTag(R.id.nobi_menu_external_storage, "external_storage");
         setDrawerRowTag(R.id.nobi_menu_new_session, "new_session");
         setDrawerRowTag(R.id.nobi_menu_quick_commands, "quick_commands");
         setDrawerRowTag(R.id.nobi_menu_find, "find");
@@ -2072,7 +2315,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // v24 w49: spec order — WORKSPACE (New Session first), TOOLS,
         // APPLICATION. Saved user orders are preserved as-is.
         String[] defaults = new String[]{"new_session", "new_window", "nobicode",
-            "nobifile",
+            "nobifile", "external_storage",
             "quick_commands", "find", "server", "session_tools", "output_editor",
             "permissions", "settings", "exit"};
         for (String key : defaults) if (!order.contains(key)) order.add(key);
@@ -2136,7 +2379,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     // density pass ignore it, and it is re-created on every pass.
     private void insertNobiDrawerSectionLabels(android.widget.LinearLayout menu) {
         String[][] groups = {
-            {"WORKSPACE", "new_session", "new_window", "nobicode"},
+            {"WORKSPACE", "new_session", "new_window", "nobicode", "nobifile",
+                "external_storage"},
             {"TOOLS", "quick_commands", "find", "server", "session_tools", "output_editor"},
             {"APPLICATION", "permissions", "settings", "exit"}
         };
@@ -3379,6 +3623,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logVerbose(LOG_TAG, "onActivityResult: requestCode: " + requestCode + ", resultCode: "  + resultCode + ", data: "  + IntentUtils.getIntentString(data));
         if (requestCode == PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION) {
             requestStoragePermission(true);
+            // v31.12: manage-storage settings return path.
+            maybeOpenPendingExternalStorage();
+        }
+        // v31.12: External Storage folder picker result.
+        if (requestCode == REQUEST_EXTERNAL_STORAGE_TREE
+                && resultCode == RESULT_OK) {
+            onExternalStoragePicked(data);
         }
     }
 
@@ -3388,6 +3639,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logVerbose(LOG_TAG, "onRequestPermissionsResult: requestCode: " + requestCode + ", permissions: "  + Arrays.toString(permissions) + ", grantResults: "  + Arrays.toString(grantResults));
         if (requestCode == PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION) {
             requestStoragePermission(true);
+            // v31.12: legacy storage prompt granted — open the folder.
+            maybeOpenPendingExternalStorage();
         }
     }
 

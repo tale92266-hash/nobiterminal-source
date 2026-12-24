@@ -4,6 +4,19 @@
     <!-- v29: "Nobi Code" renamed to "Code Editor"; File Manager is new. -->
     <string name="nobi_menu_nobicode">Code Editor</string>
     <string name="nobi_menu_nobifile">File Manager</string>
+    <!-- v31.12: External Storage shortcut (Add Storage style). -->
+    <string name="nobi_menu_external_storage">External Storage</string>
+    <string name="nobi_external_storage_choose">Tap to choose a folder</string>
+    <string name="nobi_external_storage_open">Open folder</string>
+    <string name="nobi_external_storage_change">Change folder</string>
+    <string name="nobi_external_storage_remove">Remove shortcut</string>
+    <string name="nobi_external_storage_removed">External Storage shortcut removed</string>
+    <string name="nobi_external_storage_saved">External Storage saved: %1$s</string>
+    <string name="nobi_external_storage_permission_lost">Folder permission was removed. Choose the folder again.</string>
+    <string name="nobi_external_storage_no_path">This folder has no direct terminal path, so the terminal cannot open it. Choose a folder from internal storage or an SD card.</string>
+    <string name="nobi_external_storage_missing">That folder no longer exists. Choose the folder again.</string>
+    <string name="nobi_external_storage_need_permission">Allow storage permission so the terminal can open this folder.</string>
+    <string name="nobi_external_storage_picker_failed">Folder picker could not be opened on this device.</string>
     <string name="nobi_menu_new_session">New Session</string>
     <string name="nobi_menu_permissions">Permissions</string>
     <string name="nobi_menu_settings">Settings</string>

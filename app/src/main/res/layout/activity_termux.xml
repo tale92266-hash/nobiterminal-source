@@ -424,6 +424,51 @@
                         android:textSize="15sp" />
                 </LinearLayout>
 
+                <!-- v31.12: External Storage shortcut — first tap picks a
+                     folder (SAF, persistable grant), later taps open the
+                     same folder in the terminal. Long-press changes or
+                     removes it. Subtitle shows the saved folder. -->
+                <LinearLayout
+                    android:id="@+id/nobi_menu_external_storage"
+                    style="@style/NobiDsDrawerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_nobi_external_storage"
+                        app:tint="@color/nobi_cyan" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="16dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxLines="1"
+                            android:text="@string/nobi_menu_external_storage"
+                            android:textColor="?attr/termuxActivityDrawerImageTint"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/nobi_menu_external_storage_subtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/nobi_external_storage_choose"
+                            android:textColor="#9FB3C8"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
 
                 <!-- v6 batch 1-16: terminal tools. -->
                 <LinearLayout
